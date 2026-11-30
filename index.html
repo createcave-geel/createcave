@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="nl-BE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Create Cave – opleidingen</title>
+  <meta name="description" content="Inschrijven voor de opleidingen 3D-printer en lasercutter van Create Cave.">
+  <meta name="theme-color" content="#0f4c5c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Create Cave">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbalk">
+    <div class="topbalk-inhoud">
+      <h1 id="app-naam">Create Cave – opleidingen</h1>
+      <button id="knop-account" class="knop-licht" type="button">Aanmelden</button>
+    </div>
+    <nav class="tabs" aria-label="Hoofdmenu">
+      <button type="button" class="tab actief" data-view="overzicht">Overzicht</button>
+      <button type="button" class="tab" data-view="mijn">Mijn opleidingen</button>
+      <button type="button" class="tab" data-view="info">Info</button>
+    </nav>
+  </header>
+
+  <main id="inhoud" aria-live="polite">
+    <p class="laden">Sessies laden…</p>
+  </main>
+
+  <!-- Aanmelden -->
+  <dialog id="dlg-aanmelden" aria-labelledby="dlg-aanmelden-titel">
+    <form method="dialog" class="dialoog" id="form-aanmelden" novalidate>
+      <h2 id="dlg-aanmelden-titel">Aanmelden</h2>
+
+      <div data-stap="email">
+        <p>Vul je e-mailadres in. Je krijgt een code van 6 cijfers.</p>
+        <label for="in-email">E-mailadres</label>
+        <input id="in-email" type="email" inputmode="email" autocomplete="email" required>
+      </div>
+
+      <div data-stap="code" hidden>
+        <p id="tekst-code">We stuurden een code naar je e-mailadres.</p>
+        <label for="in-code">Code</label>
+        <input id="in-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required>
+        <p class="tip">Geen code ontvangen? Kijk in je map met ongewenste e-mail.
+          <button type="button" class="link" id="knop-nieuwe-code">Nieuwe code sturen</button></p>
+      </div>
+
+      <div data-stap="naam" hidden>
+        <p>Dit is je eerste aanmelding. Vul je naam in zoals hij op de deelnemerslijst moet komen.</p>
+        <label for="in-voornaam">Voornaam</label>
+        <input id="in-voornaam" type="text" autocomplete="given-name" maxlength="40" required>
+        <label for="in-familienaam">Familienaam</label>
+        <input id="in-familienaam" type="text" autocomplete="family-name" maxlength="60" required>
+      </div>
+
+      <p class="foutmelding" id="fout-aanmelden" role="alert" hidden></p>
+
+      <div class="dialoog-knoppen">
+        <button type="button" class="knop-tweede" id="knop-annuleer-aanmelden">Annuleren</button>
+        <button type="submit" class="knop" id="knop-verder">Code sturen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Bevestigen -->
+  <dialog id="dlg-bevestig" aria-labelledby="dlg-bevestig-titel">
+    <form method="dialog" class="dialoog">
+      <h2 id="dlg-bevestig-titel">Bevestigen</h2>
+      <p id="dlg-bevestig-tekst"></p>
+      <div class="dialoog-knoppen">
+        <button type="submit" value="nee" class="knop-tweede">Annuleren</button>
+        <button type="submit" value="ja" class="knop" id="dlg-bevestig-ja">Bevestigen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="melding" class="melding" role="status" hidden></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
