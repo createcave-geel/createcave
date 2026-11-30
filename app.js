@@ -274,6 +274,15 @@
     return wrap;
   }
 
+  // Toont enkel de voorwaarden die in het tabblad Opleidingen ingevuld zijn.
+  function voorwaardenTekst(opleidingen) {
+    var met = (opleidingen || []).filter(function (o) { return o.voorwaarde; });
+    if (!met.length) return null;
+    return el('p', {
+      tekst: met.map(function (o) { return 'Voor ' + o.naam + ' moet je eerst ' + o.voorwaarde + ' gevolgd hebben.'; }).join(' ')
+    });
+  }
+
   function viewInfo() {
     var d = staat.data;
     var app = d.app || {};
@@ -285,7 +294,7 @@
         el('li', { tekst: 'Je krijgt een bevestigingsmail met een agenda-uitnodiging.' }),
         el('li', { tekst: 'Uitschrijven kan zelf tot ' + (app.termijnUren || 24) + ' uur voor de start. Daarna enkel via de lesgever.' })
       ]),
-      el('p', { tekst: 'Voor een gevorderde opleiding moet je eerst de beginnersopleiding van hetzelfde toestel gevolgd hebben.' }),
+      voorwaardenTekst(d.opleidingen),
       el('h2', { tekst: 'Op je startscherm zetten' }),
       el('p', { tekst: 'iPhone: tik in Safari op Deel en kies "Zet op beginscherm". Android: open het menu van Chrome en kies "Toevoegen aan startscherm".' }),
       el('h2', { tekst: 'Privacy' }),
