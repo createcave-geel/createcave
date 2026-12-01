@@ -6,6 +6,8 @@
   var TZ = 'Europe/Brussels';
   var SLEUTEL_TOKEN = 'createcave_token';
   var SLEUTEL_EMAIL = 'createcave_email';
+  var SLEUTEL_BEZIG = 'createcave_aanmelden';   // lopende aanmelding, overleeft het herladen van de pagina
+  var SLEUTEL_UITLEG = 'createcave_uitleg_weg';
 
   /* ---------- Opslag in de browser (kan ontbreken of geblokkeerd zijn) ---------- */
   var opslag = {
@@ -124,8 +126,9 @@
     document.title = naam;
 
     var account = $('#knop-account');
-    account.textContent = d && d.gebruiker ? d.gebruiker.naam.split(' ')[0] : 'Aanmelden';
-    account.setAttribute('aria-label', d && d.gebruiker ? 'Aangemeld als ' + d.gebruiker.naam : 'Aanmelden');
+    account.hidden = !(d && d.gebruiker);
+    account.textContent = d && d.gebruiker ? d.gebruiker.naam.split(' ')[0] : '';
+    account.setAttribute('aria-label', d && d.gebruiker ? 'Mijn opleidingen van ' + d.gebruiker.naam : '');
 
     document.querySelectorAll('.tab').forEach(function (t) {
       var actief = t.getAttribute('data-view') === staat.view;
@@ -147,9 +150,27 @@
     else inhoud.replaceChildren(viewOverzicht());
   }
 
+  function uitlegEersteKeer() {
+    if (staat.data.gebruiker || opslag.get(SLEUTEL_UITLEG)) return null;
+    var blok = el('section', { klasse: 'uitlegblok', 'aria-label': 'Zo schrijf je je in' }, [
+      el('h2', { tekst: 'Eerste keer? Zo schrijf je je in' }),
+      el('ol', null, [
+        el('li', null, ['Kies hieronder een sessie en tik op ', el('strong', { tekst: 'Inschrijven' }), '.']),
+        el('li', null, ['Vul je ', el('strong', { tekst: 'e-mailadres' }), ' in.']),
+        el('li', null, ['Open je mailbox, zoek de mail van Create Cave en typ de ', el('strong', { tekst: 'code van 6 cijfers' }), ' over. Laat deze pagina ondertussen open.']),
+        el('li', null, ['Vul je ', el('strong', { tekst: 'naam' }), ' in. Klaar: je bent ingeschreven en krijgt een bevestigingsmail.'])
+      ]),
+      el('p', { klasse: 'klein', tekst: 'Daarna blijf je 30 dagen aangemeld op dit toestel: een volgende inschrijving is één tik.' }),
+      el('button', { type: 'button', klasse: 'link', tekst: 'Begrepen, verberg deze uitleg', onclick: function () { opslag.set(SLEUTEL_UITLEG, '1'); render(); } })
+    ]);
+    return blok;
+  }
+
   function viewOverzicht() {
     var d = staat.data;
     var wrap = el('div');
+    var uitleg = uitlegEersteKeer();
+    if (uitleg) wrap.appendChild(uitleg);
     var filters = el('div', { klasse: 'filters', role: 'group', 'aria-label': 'Filter op opleiding' });
     var opties = [{ naam: 'alle', label: 'Alle' }].concat(d.opleidingen.map(function (o) { return { naam: o.naam, label: o.naam }; }));
     if (staat.filter !== 'alle' && !d.opleidingen.some(function (o) { return o.naam === staat.filter; })) staat.filter = 'alle';
@@ -324,31 +345,51 @@
   }
 
   /* ---------- Inschrijven en uitschrijven ---------- */
-  function inschrijven(s) {
-    if (!staat.token || !staat.data.gebruiker) { openAanmelden(s.id); return; }
+  function inschrijven(s, zonderBevestiging) {
+    if (!staat.token || !staat.data.gebruiker) { openAanmelden(s); return; }
+    if (zonderBevestiging) { actie('inschrijven', s); return; }
     bevestig('Wil je je inschrijven voor ' + s.opleiding + ' op ' + dag(s.start) + ' (' + tijdvak(s) + ')?', 'Inschrijven')
       .then(function (ja) {
         if (!ja) return;
-        actie('inschrijven', s.id);
+        actie('inschrijven', s);
       });
+  }
+
+  function info(titel, regels) {
+    var dlg = $('#dlg-info');
+    $('#dlg-info-titel').textContent = titel;
+    $('#dlg-info-tekst').replaceChildren.apply($('#dlg-info-tekst'), regels.map(function (r) {
+      return typeof r === 'string' ? el('p', { tekst: r }) : r;
+    }));
+    if (!dlg.open) dlg.showModal();
+  }
+
+  function toonIngeschreven(s) {
+    var waar = s.lokaal ? ', lokaal ' + s.lokaal : '';
+    info('Gelukt, je bent ingeschreven!', [
+      el('p', null, [el('strong', { tekst: s.opleiding }), el('br'), hoofdletter(dag(s.start)) + ', ' + tijdvak(s) + waar]),
+      'Je krijgt zo meteen een bevestigingsmail met een agenda-uitnodiging.',
+      'Kun je toch niet komen? Schrijf je dan uit in deze app, uiterlijk ' + dag(s.uitschrijvenTot) + ' om ' + uur(s.uitschrijvenTot) + '.'
+    ]);
   }
 
   function uitschrijven(s) {
     bevestig('Wil je je uitschrijven voor ' + s.opleiding + ' op ' + dag(s.start) + '? Je plaats wordt vrijgegeven.', 'Uitschrijven')
       .then(function (ja) {
         if (!ja) return;
-        actie('uitschrijven', s.id);
+        actie('uitschrijven', s);
       });
   }
 
-  function actie(naam, sessieId) {
+  function actie(naam, s) {
     staat.bezig = true;
     render();
-    api(naam, { sessieId: sessieId }).then(function (a) {
+    api(naam, { sessieId: s.id }).then(function (a) {
       staat.bezig = false;
-      if (a.ok) melding(a.bericht || 'Gelukt.');
-      else if (a.code === 'aanmelden') { melding(a.fout, 'fout'); openAanmelden(naam === 'inschrijven' ? sessieId : null); }
-      else melding(a.fout || 'Dat lukte niet.', 'fout');
+      if (a.ok && naam === 'inschrijven') toonIngeschreven(s);
+      else if (a.ok) melding(a.bericht || 'Gelukt.');
+      else if (a.code === 'aanmelden') { melding(a.fout, 'fout'); openAanmelden(naam === 'inschrijven' ? s : null); }
+      else info('Dat lukte niet', [a.fout || 'Er liep iets mis. Probeer het opnieuw.']);
       return laad(true);
     }).catch(function (e) {
       staat.bezig = false;
@@ -358,14 +399,22 @@
   }
 
   /* ---------- Aanmelden ---------- */
-  var TEKST_KNOP = { email: 'Code sturen', code: 'Aanmelden', naam: 'Opslaan' };
+  var TEKST_KNOP = { email: 'Stuur mij de code', code: 'Verder', naam: 'Inschrijving afronden' };
+  var VOLGORDE = ['email', 'code', 'naam'];
 
   function toonStap(stap) {
     staat.aanmelden.stap = stap;
     document.querySelectorAll('#form-aanmelden [data-stap]').forEach(function (blok) {
       blok.hidden = blok.getAttribute('data-stap') !== stap;
     });
-    $('#knop-verder').textContent = TEKST_KNOP[stap];
+    document.querySelectorAll('#form-aanmelden [data-voortgang]').forEach(function (li) {
+      var i = VOLGORDE.indexOf(li.getAttribute('data-voortgang')), nu = VOLGORDE.indexOf(stap);
+      li.className = i < nu ? 'klaar' : (i === nu ? 'huidig' : '');
+    });
+    var naNaam = staat.naAanmelden ? 'Inschrijving afronden' : 'Aanmelden';
+    $('#knop-verder').textContent = stap === 'naam' ? naNaam : TEKST_KNOP[stap];
+    $('#dlg-aanmelden-titel').textContent = staat.naAanmelden ? 'Inschrijven' : 'Aanmelden';
+    bewaarVoortgang();
     toonFout('');
     var veld = { email: '#in-email', code: '#in-code', naam: '#in-voornaam' }[stap];
     setTimeout(function () { var v = $(veld); if (v) v.focus(); }, 50);
@@ -377,40 +426,83 @@
     f.hidden = !tekst;
   }
 
-  function openAanmelden(sessieIdNaAanmelden) {
-    staat.naAanmelden = sessieIdNaAanmelden || null;
+  function toonGekozenSessie() {
+    var s = staat.naAanmelden, p = $('#aanmeld-sessie');
+    p.hidden = !s;
+    if (s) p.replaceChildren('Je schrijft je in voor ', el('strong', { tekst: s.opleiding }), ' op ' + dag(s.start) + ' (' + tijdvak(s) + ').');
+  }
+
+  function openAanmelden(sessie) {
+    staat.naAanmelden = sessie || null;
     $('#in-email').value = opslag.get(SLEUTEL_EMAIL) || '';
     $('#in-code').value = '';
     $('#in-voornaam').value = '';
     $('#in-familienaam').value = '';
+    toonGekozenSessie();
     toonStap('email');
     var dlg = $('#dlg-aanmelden');
     if (!dlg.open) dlg.showModal();
   }
 
+  // Bewaart waar de student zat, zodat hij na het wisselen naar zijn mailapp niet opnieuw moet beginnen.
+  function bewaarVoortgang() {
+    var a = staat.aanmelden;
+    if (a.stap === 'email' || !a.email) { opslag.weg(SLEUTEL_BEZIG); return; }
+    opslag.set(SLEUTEL_BEZIG, JSON.stringify({
+      stap: a.stap, email: a.email, sessieId: staat.naAanmelden ? staat.naAanmelden.id : null, tijd: Date.now()
+    }));
+  }
+
+  function herstelVoortgang() {
+    var ruw = opslag.get(SLEUTEL_BEZIG);
+    if (!ruw || staat.token) return;
+    var v;
+    try { v = JSON.parse(ruw); } catch (e) { opslag.weg(SLEUTEL_BEZIG); return; }
+    if (!v || !v.email || Date.now() - v.tijd > 10 * 60000) { opslag.weg(SLEUTEL_BEZIG); return; }
+    var s = v.sessieId && staat.data ? staat.data.sessies.filter(function (x) { return x.id === v.sessieId; })[0] : null;
+    staat.naAanmelden = s || null;
+    staat.aanmelden.email = v.email;
+    $('#in-email').value = v.email;
+    $('#tekst-code').textContent = 'We stuurden een mail naar ' + v.email + '.';
+    toonGekozenSessie();
+    toonStap(v.stap === 'naam' ? 'code' : v.stap);
+    var dlg = $('#dlg-aanmelden');
+    if (!dlg.open) dlg.showModal();
+  }
+
+  function sluitAanmelden() {
+    staat.naAanmelden = null;
+    staat.aanmelden = { stap: 'email', email: '', code: '' };
+    opslag.weg(SLEUTEL_BEZIG);
+    var dlg = $('#dlg-aanmelden');
+    if (dlg.open) dlg.close();
+  }
+
   function knopBezig(bezig) {
     var k = $('#knop-verder');
     k.disabled = bezig;
-    k.textContent = bezig ? 'Even geduld…' : TEKST_KNOP[staat.aanmelden.stap];
+    if (bezig) k.textContent = 'Even geduld…';
+    else toonStap(staat.aanmelden.stap);
   }
 
   function vraagCode() {
     var email = $('#in-email').value.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { toonFout('Vul een geldig e-mailadres in.'); return; }
+    var opnieuw = staat.aanmelden.stap === 'code';
     knopBezig(true);
     api('vraagCode', { email: email, token: '' }).then(function (a) {
       knopBezig(false);
       if (!a.ok) { toonFout(a.fout); return; }
       staat.aanmelden.email = email;
       opslag.set(SLEUTEL_EMAIL, email);
-      $('#tekst-code').textContent = 'We stuurden een code naar ' + email + '. Vul ze hieronder in.';
+      $('#tekst-code').replaceChildren(opnieuw ? 'We stuurden een nieuwe mail naar ' : 'We stuurden een mail naar ', el('strong', { tekst: email }), '.' + (opnieuw ? ' Gebruik de code uit de nieuwste mail.' : ''));
       toonStap('code');
     }).catch(function (e) { knopBezig(false); toonFout(e.message); });
   }
 
   function controleerCode(metNaam) {
     var code = $('#in-code').value.replace(/\D/g, '');
-    if (code.length !== 6) { toonStap('code'); toonFout('De code bestaat uit 6 cijfers.'); return; }
+    if (code.length !== 6) { toonStap('code'); toonFout('De code bestaat uit precies 6 cijfers. Kijk ze nog eens na in de mail.'); return; }
     var gegevens = { email: staat.aanmelden.email, code: code, token: '' };
     if (metNaam) {
       gegevens.voornaam = $('#in-voornaam').value.trim();
@@ -422,21 +514,22 @@
       knopBezig(false);
       if (a.naamNodig) { toonStap('naam'); return; }
       if (!a.ok) {
-        if (a.code === 'vervallen') { toonStap('email'); }
+        if (a.code === 'vervallen') { toonStap('email'); toonFout(a.fout + ' Tik op "Stuur mij de code".'); return; }
         toonFout(a.fout);
         return;
       }
       staat.token = a.token;
       opslag.set(SLEUTEL_TOKEN, a.token);
-      $('#dlg-aanmelden').close();
-      melding('Je bent aangemeld als ' + a.naam + '.');
       var wacht = staat.naAanmelden;
-      staat.naAanmelden = null;
+      sluitAanmelden();
+      if (!wacht) melding('Je bent aangemeld als ' + a.naam + '.');
       laad(true).then(function () {
         if (!wacht || !staat.data) return;
-        var s = staat.data.sessies.filter(function (x) { return x.id === wacht; })[0];
-        if (s && !s.ingeschreven && !s.blokkade) inschrijven(s);
-        else if (s && s.blokkade) melding(s.blokkade.tekst, 'fout');
+        var s = staat.data.sessies.filter(function (x) { return x.id === wacht.id; })[0];
+        if (!s) info('Deze sessie is niet meer beschikbaar', ['Ze is intussen voorbij of geannuleerd. Kies een andere sessie in het overzicht.']);
+        else if (s.ingeschreven) toonIngeschreven(s);
+        else if (s.blokkade) info('Inschrijven lukt niet', [s.blokkade.code === 'volzet' ? 'Deze sessie is intussen volzet. Kies een andere sessie in het overzicht.' : s.blokkade.tekst]);
+        else inschrijven(s, true);
       });
     }).catch(function (e) { knopBezig(false); toonFout(e.message); });
   }
@@ -461,8 +554,8 @@
     });
 
     $('#knop-account').addEventListener('click', function () {
-      if (staat.data && staat.data.gebruiker) { staat.view = 'mijn'; render(); }
-      else openAanmelden(null);
+      staat.view = 'mijn';
+      render();
     });
 
     $('#form-aanmelden').addEventListener('submit', function (e) {
@@ -473,12 +566,25 @@
       else controleerCode(true);
     });
 
-    $('#knop-annuleer-aanmelden').addEventListener('click', function () {
-      staat.naAanmelden = null;
-      $('#dlg-aanmelden').close();
+    $('#knop-annuleer-aanmelden').addEventListener('click', sluitAanmelden);
+    $('#dlg-aanmelden').addEventListener('cancel', function (e) { e.preventDefault(); sluitAanmelden(); });
+
+    // Nieuwe code: meteen opnieuw versturen naar hetzelfde adres.
+    $('#knop-nieuwe-code').addEventListener('click', function () {
+      $('#in-code').value = '';
+      vraagCode();
+    });
+    $('#knop-ander-adres').addEventListener('click', function () {
+      $('#in-code').value = '';
+      toonStap('email');
     });
 
-    $('#knop-nieuwe-code').addEventListener('click', function () { toonStap('email'); });
+    // Een geplakte code met spaties of tekst errond wordt opgekuist; bij 6 cijfers gaat het vanzelf verder.
+    $('#in-code').addEventListener('input', function () {
+      var cijfers = this.value.replace(/\D/g, '').slice(0, 6);
+      if (this.value !== cijfers) this.value = cijfers;
+      if (cijfers.length === 6 && staat.aanmelden.stap === 'code' && !$('#knop-verder').disabled) controleerCode(false);
+    });
 
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible' && Date.now() - staat.geladenOp > 60000) laad(true);
@@ -492,5 +598,5 @@
   }
 
   koppel();
-  laad();
+  laad().then(herstelVoortgang);
 })();

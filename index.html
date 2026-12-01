@@ -17,7 +17,7 @@
   <header class="topbalk">
     <div class="topbalk-inhoud">
       <h1 id="app-naam">Create Cave – opleidingen</h1>
-      <button id="knop-account" class="knop-licht" type="button">Aanmelden</button>
+      <button id="knop-account" class="knop-licht" type="button" hidden></button>
     </div>
     <nav class="tabs" aria-label="Hoofdmenu">
       <button type="button" class="tab actief" data-view="overzicht">Overzicht</button>
@@ -33,24 +33,40 @@
   <!-- Aanmelden -->
   <dialog id="dlg-aanmelden" aria-labelledby="dlg-aanmelden-titel">
     <form method="dialog" class="dialoog" id="form-aanmelden" novalidate>
-      <h2 id="dlg-aanmelden-titel">Aanmelden</h2>
+      <h2 id="dlg-aanmelden-titel">Inschrijven</h2>
+      <p class="voor-sessie" id="aanmeld-sessie" hidden></p>
+      <ol class="voortgang" aria-label="Voortgang">
+        <li data-voortgang="email">E-mail</li>
+        <li data-voortgang="code">Code</li>
+        <li data-voortgang="naam">Naam</li>
+      </ol>
 
       <div data-stap="email">
-        <p>Vul je e-mailadres in. Je krijgt een code van 6 cijfers.</p>
+        <p class="stap-titel">Stap 1 van 3 · Je e-mailadres</p>
+        <p>Vul je e-mailadres in. We sturen je meteen een mail met een <strong>code van 6 cijfers</strong>. Zo weten we dat het adres van jou is.</p>
         <label for="in-email">E-mailadres</label>
-        <input id="in-email" type="email" inputmode="email" autocomplete="email" required>
+        <input id="in-email" type="email" inputmode="email" autocomplete="email" placeholder="voornaam.naam@student.be" required>
       </div>
 
       <div data-stap="code" hidden>
-        <p id="tekst-code">We stuurden een code naar je e-mailadres.</p>
-        <label for="in-code">Code</label>
-        <input id="in-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" required>
-        <p class="tip">Geen code ontvangen? Kijk in je map met ongewenste e-mail.
-          <button type="button" class="link" id="knop-nieuwe-code">Nieuwe code sturen</button></p>
+        <p class="stap-titel">Stap 2 van 3 · De code uit je mail</p>
+        <p id="tekst-code">We stuurden een mail naar je e-mailadres.</p>
+        <ol class="uitleg">
+          <li>Open je mailbox. <strong>Laat deze pagina open</strong>, je komt hier straks terug.</li>
+          <li>Zoek de mail van <strong>Create Cave</strong> met als onderwerp <em>"Je aanmeldcode: …"</em>. Vaak zie je de code al in de melding op je scherm.</li>
+          <li>Typ de 6 cijfers hieronder en tik op <strong>Verder</strong>.</li>
+        </ol>
+        <label for="in-code">Code van 6 cijfers</label>
+        <input id="in-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="123456" required>
+        <div class="hulp">
+          <p><strong>Na 1 minuut nog geen mail?</strong> Kijk in je map met ongewenste e-mail of spam. Een code blijft 10 minuten geldig.</p>
+          <p><button type="button" class="link" id="knop-nieuwe-code">Stuur een nieuwe code</button> · <button type="button" class="link" id="knop-ander-adres">Ander e-mailadres gebruiken</button></p>
+        </div>
       </div>
 
       <div data-stap="naam" hidden>
-        <p>Dit is je eerste aanmelding. Vul je naam in zoals hij op de deelnemerslijst moet komen.</p>
+        <p class="stap-titel">Stap 3 van 3 · Je naam (laatste stap)</p>
+        <p>Je e-mailadres is bevestigd. Vul nog je naam in zoals hij op de deelnemerslijst moet komen. Dat vragen we alleen de eerste keer.</p>
         <label for="in-voornaam">Voornaam</label>
         <input id="in-voornaam" type="text" autocomplete="given-name" maxlength="40" required>
         <label for="in-familienaam">Familienaam</label>
@@ -74,6 +90,17 @@
       <div class="dialoog-knoppen">
         <button type="submit" value="nee" class="knop-tweede">Annuleren</button>
         <button type="submit" value="ja" class="knop" id="dlg-bevestig-ja">Bevestigen</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Informatie (bv. inschrijving gelukt) -->
+  <dialog id="dlg-info" aria-labelledby="dlg-info-titel">
+    <form method="dialog" class="dialoog">
+      <h2 id="dlg-info-titel"></h2>
+      <div id="dlg-info-tekst"></div>
+      <div class="dialoog-knoppen">
+        <button type="submit" value="ok" class="knop">OK</button>
       </div>
     </form>
   </dialog>
