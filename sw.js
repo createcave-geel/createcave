@@ -1,6 +1,6 @@
 /* Service worker: maakt de app installeerbaar en laadt de schermen ook bij een zwak netwerk.
    De gegevens (sessies, inschrijvingen) komen altijd rechtstreeks van de server. */
-var VERSIE = 'createcave-v3';
+var VERSIE = 'createcave-v4';
 var BESTANDEN = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png'];
 

@@ -24,6 +24,8 @@
     bezig: false,
     geladenOp: 0,
     naAanmelden: null,
+    naAanmeldenBeleidsteam: null,
+    bt: null,
     aanmelden: { stap: 'email', email: '', code: '' }
   };
 
@@ -146,6 +148,7 @@
     }
     if (!d) return;
     if (staat.view === 'mijn') inhoud.replaceChildren(viewMijn());
+    else if (staat.view === 'beleidsteam') inhoud.replaceChildren(viewBeleidsteam());
     else if (staat.view === 'info') inhoud.replaceChildren(viewInfo());
     else inhoud.replaceChildren(viewOverzicht());
   }
@@ -262,6 +265,109 @@
       onclick: function () { inschrijven(s); }
     }));
     return blok;
+  }
+
+  /* ---------- Beleidsteam ---------- */
+  function btStaat() {
+    var b = staat.data.beleidsteam;
+    if (!staat.bt) {
+      var mijn = b && b.mijn;
+      staat.bt = { gekozen: mijn ? mijn.interesses.slice() : [], opmerking: mijn ? mijn.opmerking : '' };
+    }
+    return staat.bt;
+  }
+
+  function viewBeleidsteam() {
+    var d = staat.data, b = d.beleidsteam;
+    if (!b) return el('div', { klasse: 'leeg' }, [el('p', { tekst: 'Deze functie is binnenkort beschikbaar.' })]);
+    var st = btStaat();
+    var mijn = d.gebruiker ? b.mijn : null;
+    var wrap = el('section', { klasse: 'blok beleidsteam' });
+    wrap.appendChild(el('h2', { tekst: 'Word lid van het beleidsteam' }));
+    if (b.uitleg) wrap.appendChild(el('p', { tekst: b.uitleg }));
+    if (mijn) {
+      wrap.appendChild(el('p', { klasse: 'status-ok' }, ['Je bent aangemeld voor het beleidsteam' +
+        (mijn.aangemeldOp ? ' sinds ' + fmtDatum.format(new Date(mijn.aangemeldOp)) : '') + '. Je kunt je keuze hieronder aanpassen of je aanmelding intrekken.']));
+    }
+    if (!b.interesses.length) {
+      wrap.appendChild(el('p', { klasse: 'klein', tekst: 'Er zijn momenteel geen interesses om uit te kiezen. Probeer het later opnieuw.' }));
+      return wrap;
+    }
+    wrap.appendChild(el('h3', { tekst: 'Waar heb je interesse in?' }));
+    wrap.appendChild(el('p', { klasse: 'klein', tekst: 'Vink één of meer onderwerpen aan.' }));
+    var lijst = el('div', { klasse: 'keuzes', role: 'group', 'aria-label': 'Interesses' });
+    b.interesses.forEach(function (x, i) {
+      var id = 'int-' + i;
+      var vak = el('input', { type: 'checkbox', id: id, checked: st.gekozen.indexOf(x.naam) >= 0 ? true : null });
+      vak.addEventListener('change', function () {
+        var pos = st.gekozen.indexOf(x.naam);
+        if (vak.checked && pos < 0) st.gekozen.push(x.naam);
+        if (!vak.checked && pos >= 0) st.gekozen.splice(pos, 1);
+      });
+      lijst.appendChild(el('label', { klasse: 'keuze', for: id }, [vak,
+        el('span', null, [el('strong', { tekst: x.naam }), x.omschrijving ? el('span', { klasse: 'klein blok-tekst', tekst: x.omschrijving }) : null])]));
+    });
+    wrap.appendChild(lijst);
+    var opm = el('textarea', { id: 'bt-opmerking', rows: '3', maxlength: '500', placeholder: 'bv. je opleiding, ervaring of wanneer je beschikbaar bent' });
+    opm.value = st.opmerking || '';
+    opm.addEventListener('input', function () { st.opmerking = opm.value; });
+    wrap.appendChild(el('label', { klasse: 'veldlabel', for: 'bt-opmerking', tekst: 'Wil je nog iets kwijt? (optioneel)' }));
+    wrap.appendChild(opm);
+    wrap.appendChild(el('p', { klasse: 'klein', tekst: d.gebruiker
+      ? 'Je meldt je aan als ' + d.gebruiker.naam + ' (' + d.gebruiker.email + ').'
+      : 'Na het versturen bevestig je je e-mailadres met een code van 6 cijfers, net zoals bij het inschrijven voor een opleiding.' }));
+    var knoppen = el('div', { klasse: 'acties' }, [
+      el('button', { type: 'button', klasse: 'knop', disabled: staat.bezig, tekst: mijn ? 'Wijzigingen opslaan' : 'Verstuur mijn aanmelding', onclick: verstuurBeleidsteam }),
+      mijn ? el('button', { type: 'button', klasse: 'link', disabled: staat.bezig, tekst: 'Aanmelding intrekken', onclick: intrekkenBeleidsteam }) : null
+    ]);
+    wrap.appendChild(knoppen);
+    return wrap;
+  }
+
+  function verstuurBeleidsteam() {
+    var st = btStaat();
+    var gekozen = st.gekozen.slice();
+    if (!gekozen.length) { info('Nog niets aangevinkt', ['Vink minstens één onderwerp aan waarvoor je interesse hebt.']); return; }
+    var keuze = { interesses: gekozen, opmerking: st.opmerking || '' };
+    if (!staat.token || !staat.data.gebruiker) { openAanmelden(null, keuze); return; }
+    staat.bezig = true;
+    render();
+    api('beleidsteam', keuze).then(function (a) {
+      staat.bezig = false;
+      if (a.ok) {
+        staat.bt = null;
+        info(a.nieuw ? 'Bedankt voor je interesse!' : 'Je aanmelding is bijgewerkt', [
+          'Je aanmelding voor het beleidsteam is goed ontvangen, met deze interesses:',
+          el('ul', null, a.interesses.map(function (x) { return el('li', { tekst: x }); })),
+          'Je krijgt een bevestigingsmail. Je kunt je keuze hier altijd aanpassen of intrekken.'
+        ]);
+      } else if (a.code === 'aanmelden') {
+        openAanmelden(null, keuze);
+      } else {
+        info('Dat lukte niet', [a.fout || 'Er liep iets mis. Probeer het opnieuw.']);
+      }
+      return laad(true);
+    }).catch(function (e) {
+      staat.bezig = false;
+      info('Dat lukte niet', [e.message]);
+      render();
+    });
+  }
+
+  function intrekkenBeleidsteam() {
+    bevestig('Wil je je aanmelding voor het beleidsteam intrekken? Je gegevens worden uit de lijst verwijderd.', 'Intrekken')
+      .then(function (ja) {
+        if (!ja) return;
+        staat.bezig = true;
+        render();
+        api('beleidsteamIntrekken', {}).then(function (a) {
+          staat.bezig = false;
+          staat.bt = null;
+          if (a.ok) melding('Je aanmelding voor het beleidsteam is ingetrokken.');
+          else melding(a.fout || 'Dat lukte niet.', 'fout');
+          return laad(true);
+        }).catch(function (e) { staat.bezig = false; melding(e.message, 'fout'); render(); });
+      });
   }
 
   function viewMijn() {
@@ -411,9 +517,9 @@
       var i = VOLGORDE.indexOf(li.getAttribute('data-voortgang')), nu = VOLGORDE.indexOf(stap);
       li.className = i < nu ? 'klaar' : (i === nu ? 'huidig' : '');
     });
-    var naNaam = staat.naAanmelden ? 'Inschrijving afronden' : 'Aanmelden';
+    var naNaam = staat.naAanmelden ? 'Inschrijving afronden' : (staat.naAanmeldenBeleidsteam ? 'Aanmelding afronden' : 'Aanmelden');
     $('#knop-verder').textContent = stap === 'naam' ? naNaam : TEKST_KNOP[stap];
-    $('#dlg-aanmelden-titel').textContent = staat.naAanmelden ? 'Inschrijven' : 'Aanmelden';
+    $('#dlg-aanmelden-titel').textContent = staat.naAanmelden ? 'Inschrijven' : (staat.naAanmeldenBeleidsteam ? 'Beleidsteam' : 'Aanmelden');
     bewaarVoortgang();
     toonFout('');
     var veld = { email: '#in-email', code: '#in-code', naam: '#in-voornaam' }[stap];
@@ -427,13 +533,15 @@
   }
 
   function toonGekozenSessie() {
-    var s = staat.naAanmelden, p = $('#aanmeld-sessie');
-    p.hidden = !s;
+    var s = staat.naAanmelden, b = staat.naAanmeldenBeleidsteam, p = $('#aanmeld-sessie');
+    p.hidden = !s && !b;
     if (s) p.replaceChildren('Je schrijft je in voor ', el('strong', { tekst: s.opleiding }), ' op ' + dag(s.start) + ' (' + tijdvak(s) + ').');
+    else if (b) p.replaceChildren('Je meldt je aan voor het ', el('strong', { tekst: 'beleidsteam' }), '. Bevestig eerst je e-mailadres; daarna wordt je aanmelding meteen verstuurd.');
   }
 
-  function openAanmelden(sessie) {
+  function openAanmelden(sessie, beleidsteamKeuze) {
     staat.naAanmelden = sessie || null;
+    staat.naAanmeldenBeleidsteam = beleidsteamKeuze || null;
     $('#in-email').value = opslag.get(SLEUTEL_EMAIL) || '';
     $('#in-code').value = '';
     $('#in-voornaam').value = '';
@@ -449,7 +557,8 @@
     var a = staat.aanmelden;
     if (a.stap === 'email' || !a.email) { opslag.weg(SLEUTEL_BEZIG); return; }
     opslag.set(SLEUTEL_BEZIG, JSON.stringify({
-      stap: a.stap, email: a.email, sessieId: staat.naAanmelden ? staat.naAanmelden.id : null, tijd: Date.now()
+      stap: a.stap, email: a.email, sessieId: staat.naAanmelden ? staat.naAanmelden.id : null,
+      beleidsteam: staat.naAanmeldenBeleidsteam, tijd: Date.now()
     }));
   }
 
@@ -461,6 +570,8 @@
     if (!v || !v.email || Date.now() - v.tijd > 10 * 60000) { opslag.weg(SLEUTEL_BEZIG); return; }
     var s = v.sessieId && staat.data ? staat.data.sessies.filter(function (x) { return x.id === v.sessieId; })[0] : null;
     staat.naAanmelden = s || null;
+    staat.naAanmeldenBeleidsteam = v.beleidsteam || null;
+    if (v.beleidsteam) staat.view = 'beleidsteam';
     staat.aanmelden.email = v.email;
     $('#in-email').value = v.email;
     $('#tekst-code').textContent = 'We stuurden een mail naar ' + v.email + '.';
@@ -472,6 +583,7 @@
 
   function sluitAanmelden() {
     staat.naAanmelden = null;
+    staat.naAanmeldenBeleidsteam = null;
     staat.aanmelden = { stap: 'email', email: '', code: '' };
     opslag.weg(SLEUTEL_BEZIG);
     var dlg = $('#dlg-aanmelden');
@@ -520,10 +632,12 @@
       }
       staat.token = a.token;
       opslag.set(SLEUTEL_TOKEN, a.token);
-      var wacht = staat.naAanmelden;
+      var wacht = staat.naAanmelden, btWacht = staat.naAanmeldenBeleidsteam;
       sluitAanmelden();
-      if (!wacht) melding('Je bent aangemeld als ' + a.naam + '.');
+      if (!wacht && !btWacht) melding('Je bent aangemeld als ' + a.naam + '.');
+      staat.bt = btWacht ? { gekozen: btWacht.interesses.slice(), opmerking: btWacht.opmerking || '' } : null;
       laad(true).then(function () {
+        if (btWacht && staat.data) { verstuurBeleidsteam(); return; }
         if (!wacht || !staat.data) return;
         var s = staat.data.sessies.filter(function (x) { return x.id === wacht.id; })[0];
         if (!s) info('Deze sessie is niet meer beschikbaar', ['Ze is intussen voorbij of geannuleerd. Kies een andere sessie in het overzicht.']);
@@ -536,6 +650,7 @@
 
   function afmelden(stil) {
     staat.token = null;
+    staat.bt = null;
     opslag.weg(SLEUTEL_TOKEN);
     if (!stil) {
       melding('Je bent afgemeld op dit toestel.');
