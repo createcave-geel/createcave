@@ -20,6 +20,7 @@
 
 :root {
   --tm-oranje: #fa6533;
+  --tm-oranje-donker: #f04819;
   --tm-oranje-licht: #fff1eb;
   --tm-blauw: #00293d;
   --tm-petrol: #006680;
@@ -96,16 +97,19 @@ a { color: var(--link); }
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 16px;
+  font-size: clamp(16px, 5vw, 22px);
   line-height: 1.2;
   font-weight: 700;
   color: var(--tekst);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tabs {
   display: flex;
   justify-content: center;
-  background: var(--tm-oranje);
+  background: var(--tm-oranje-donker);
   padding: 0 max(8px, calc((100% - 720px) / 2 + 8px));
 }
 
@@ -114,17 +118,17 @@ a { color: var(--link); }
   background: none;
   border: 0;
   border-bottom: 4px solid transparent;
-  color: var(--tm-blauw);
+  color: #ffffff;
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.2;
   padding: 11px 2px 8px;
   cursor: pointer;
 }
-.tab:hover { background: rgba(255, 255, 255, .18); }
-.tab.actief { border-bottom-color: var(--tm-blauw); background: rgba(255, 255, 255, .28); }
-.tab:focus-visible { outline: 3px solid var(--tm-blauw); outline-offset: -3px; }
+.tab:hover { background: rgba(0, 41, 61, .12); }
+.tab.actief { border-bottom-color: #ffffff; background: rgba(0, 41, 61, .22); }
+.tab:focus-visible { outline: 3px solid #ffffff; outline-offset: -3px; }
 
 main {
   max-width: 720px;
@@ -239,14 +243,14 @@ h2 { font-size: 19px; margin: 24px 0 10px; color: var(--tekst); }
   background: var(--tm-blauw);
   color: #fff;
   border: 2px solid var(--tm-blauw);
-  padding: 4px 14px;
-  min-height: 36px;
-  max-width: 34%;
+  padding: 0;
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  border-radius: 50%;
   flex: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: 14px;
+  letter-spacing: .02em;
 }
 @media (prefers-color-scheme: dark) { .knop-licht { background: var(--tm-oranje); border-color: var(--tm-oranje); color: var(--tm-blauw); } }
 
@@ -432,6 +436,13 @@ dialog::backdrop { background: rgba(0, 41, 61, .55); }
 @media (max-width: 400px) {
   .logo { height: 30px; }
   .topbalk-inhoud { gap: 10px; padding: 8px 12px; }
-  .topbalk h1 { font-size: 14px; }
-  .tab { font-size: 13px; }
+  .tab { font-size: 14px; }
+}
+
+/* Zeer smalle toestellen (bv. iPhone SE 1e generatie): extra ruimte voor de titel. */
+@media (max-width: 350px) {
+  .logo { height: 24px; }
+  .topbalk-inhoud { gap: 7px; padding: 8px 10px; }
+  .scheiding { height: 22px; }
+  .knop-licht { width: 32px; height: 32px; min-height: 32px; font-size: 13px; }
 }

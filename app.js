@@ -120,6 +120,20 @@
     ]);
   }
 
+  /* ---------- Titel: zo groot mogelijk, maar altijd op één lijn ---------- */
+  function pasTitelAan() {
+    var h = $('#app-naam');
+    if (!h) return;
+    h.style.fontSize = '';
+    var px = parseFloat(getComputedStyle(h).fontSize);
+    while (h.scrollWidth > h.clientWidth && px > 14) {
+      px -= 0.5;
+      h.style.fontSize = px + 'px';
+    }
+  }
+  window.addEventListener('resize', pasTitelAan);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(pasTitelAan);
+
   /* ---------- Weergave ---------- */
   function render() {
     var d = staat.data;
@@ -129,8 +143,12 @@
 
     var account = $('#knop-account');
     account.hidden = !(d && d.gebruiker);
-    account.textContent = d && d.gebruiker ? d.gebruiker.naam.split(' ')[0] : '';
+    // Ronde knop met initialen, zodat de titel op een gsm op één lijn past.
+    var initialen = d && d.gebruiker ? d.gebruiker.naam.split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0).toUpperCase(); }) : [];
+    account.textContent = initialen.length > 1 ? initialen[0] + initialen[initialen.length - 1] : (initialen[0] || '');
     account.setAttribute('aria-label', d && d.gebruiker ? 'Mijn opleidingen van ' + d.gebruiker.naam : '');
+    account.title = d && d.gebruiker ? d.gebruiker.naam + ' – mijn opleidingen' : '';
+    pasTitelAan();
 
     document.querySelectorAll('.tab').forEach(function (t) {
       var actief = t.getAttribute('data-view') === staat.view;
