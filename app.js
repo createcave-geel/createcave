@@ -194,7 +194,8 @@
     if (uitleg) wrap.appendChild(uitleg);
     // Filter per toestel: blijft overzichtelijk, ook als de lesgever veel toestellen toevoegt.
     var filters = el('div', { klasse: 'filters', role: 'group', 'aria-label': 'Filter op toestel' });
-    var groepen = toestellen(d);
+    // Enkel toestellen met geplande sessies krijgen een filterknop (de kleur blijft vast per toestel).
+    var groepen = toestellen(d).filter(function (g) { return d.sessies.some(function (s) { return groep(s) === g; }); });
     var opties = [{ naam: 'alle', label: 'Alle' }].concat(groepen.map(function (g) { return { naam: g, label: g }; }));
     if (staat.filter !== 'alle' && groepen.indexOf(staat.filter) < 0) staat.filter = 'alle';
     opties.forEach(function (o) {
