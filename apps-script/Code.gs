@@ -8,7 +8,7 @@
  * Toegang: iedereen).
  */
 
-const VERSIE = '1.2.0';
+const VERSIE = '1.3.0';
 const TZ = 'Europe/Brussels';
 
 const TABS = {
@@ -70,6 +70,9 @@ function onOpen() {
     .createMenu('Create Cave')
     .addItem('Installatie uitvoeren of herstellen', 'setup')
     .addItem('Testmail naar mezelf sturen', 'testmail')
+    .addSeparator()
+    .addItem('Beveiliging inschakelen', 'beveiligingAan')
+    .addItem('Beveiliging uitschakelen', 'beveiligingUit')
     .addToUi();
 }
 
@@ -202,7 +205,6 @@ function zetValidaties_(ss) {
   ses.getRange(2, kol('Sessies', 'Max. deelnemers'), N)
     .setDataValidation(SpreadsheetApp.newDataValidation().requireNumberBetween(1, 500).setAllowInvalid(false).build());
   ses.getRange(2, kol('Sessies', 'Status'), N).setDataValidation(lijst(['Gepland', 'Geannuleerd']));
-  ses.getRange(1, kol('Sessies', 'Sessie-ID'), N + 1).setBackground('#f3f3f3');
   ses.getRange(1, 1, 1, KOP.Sessies.length).setBackground('#f3f3f3');
   ses.setColumnWidth(kol('Sessies', 'Opleiding'), 200);
   ses.setColumnWidth(kol('Sessies', 'Opmerking'), 260);
@@ -236,14 +238,123 @@ function zetValidaties_(ss) {
   const geb = ss.getSheetByName(TABS.GEBRUIKERS);
   geb.getRange(2, 4, N, 2).setNumberFormat('dd/mm/yyyy HH:mm');
 
-  // Kopregels beveiligen (enkel een waarschuwing bij wijzigen).
-  Object.keys(KOP).forEach(function (naam) {
+  // Invulcellen lichtgeel; beveiliging volgens de laatste keuze (standaard aan).
+  kleurInvulcellen_(ss);
+  if (PropertiesService.getScriptProperties().getProperty('BEVEILIGING') === 'uit') {
+    ontgrendel_(ss);
+  } else {
+    beveilig_(ss);
+  }
+}
+
+/* ---------- Beveiliging: enkel de lichtgele invulcellen zijn bewerkbaar ---------- */
+
+const GEEL = '#fff2cc';
+const BEVEILIGING = 'Beveiliging Create Cave';
+
+/* Kolommen die de lesgever invult. Andere kolommen vult het script of de app. */
+const INVULKOLOMMEN = {
+  'Opleidingen': ['Code', 'Naam', 'Toestel', 'Niveau', 'Voorwaarde', 'Beschrijving'],
+  'Sessies': ['Opleiding', 'Datum', 'Beginuur', 'Einduur', 'Lokaal', 'Max. deelnemers', 'Lesgever', 'Status', 'Opmerking'],
+  'Inschrijvingen': ['Sessie-ID', 'Naam', 'E-mail', 'Status', 'Aanwezig'],
+  'Gevolgde opleidingen': ['Naam', 'E-mail', 'Opleiding', 'Datum opleiding', 'Opmerking'],
+  'Instellingen': ['Waarde'],
+  'Interesses': ['Interesse', 'Omschrijving'],
+  'Beleidsteam': [],
+  'Gebruikers': []
+};
+
+/* Bereiken (rij 2 tot onderaan) van de invulkolommen, aaneengesloten kolommen samengevoegd. */
+function invulBereiken_(sh, naam) {
+  const N = 1000;
+  if (sh.getMaxRows() < N + 1) sh.insertRowsAfter(sh.getMaxRows(), N + 1 - sh.getMaxRows());
+  // Instellingen: enkel de rijen met een instelling.
+  const laatste = naam === TABS.INSTELLINGEN ? Math.max(2, sh.getLastRow()) : sh.getMaxRows();
+  const kolommen = (INVULKOLOMMEN[naam] || []).map(function (k) { return KOP[naam].indexOf(k) + 1; })
+    .filter(function (k) { return k > 0; }).sort(function (a, b) { return a - b; });
+  const bereiken = [];
+  let start = null, vorige = null;
+  kolommen.concat([null]).forEach(function (k) {
+    if (start !== null && (k === null || k !== vorige + 1)) {
+      bereiken.push(sh.getRange(2, start, laatste - 1, vorige - start + 1));
+      start = null;
+    }
+    if (k !== null && start === null) start = k;
+    vorige = k;
+  });
+  return bereiken;
+}
+
+function kleurInvulcellen_(ss) {
+  Object.keys(INVULKOLOMMEN).forEach(function (naam) {
     const sh = ss.getSheetByName(naam);
-    sh.getProtections(SpreadsheetApp.ProtectionType.RANGE).forEach(function (p) {
-      if (p.getDescription() === 'Kopregel Create Cave') p.remove();
-    });
+    if (!sh) return;
+    // Eerst alles wit (behalve de kopregel), dan de invulcellen lichtgeel.
+    sh.getRange(2, 1, sh.getMaxRows() - 1, KOP[naam].length).setBackground(null);
+    invulBereiken_(sh, naam).forEach(function (r) { r.setBackground(GEEL); });
+  });
+}
+
+function beveilig_(ss) {
+  const ik = Session.getEffectiveUser();
+  Object.keys(INVULKOLOMMEN).forEach(function (naam) {
+    const sh = ss.getSheetByName(naam);
+    if (!sh) return;
+    verwijderBeveiliging_(sh);
+    const p = sh.protect().setDescription(BEVEILIGING);
+    p.setUnprotectedRanges(invulBereiken_(sh, naam));
+    // Enkel de eigenaar (het Create Cave-account) mag de rest bewerken.
+    p.addEditor(ik);
+    p.removeEditors(p.getEditors());
+    if (p.canDomainEdit()) p.setDomainEdit(false);
+  });
+  PropertiesService.getScriptProperties().setProperty('BEVEILIGING', 'aan');
+}
+
+function ontgrendel_(ss) {
+  Object.keys(INVULKOLOMMEN).forEach(function (naam) {
+    const sh = ss.getSheetByName(naam);
+    if (!sh) return;
+    verwijderBeveiliging_(sh);
+    // Zonder beveiliging blijft een waarschuwing op de kopregel staan.
     sh.getRange(1, 1, 1, KOP[naam].length).protect().setDescription('Kopregel Create Cave').setWarningOnly(true);
   });
+  PropertiesService.getScriptProperties().setProperty('BEVEILIGING', 'uit');
+}
+
+function verwijderBeveiliging_(sh) {
+  sh.getProtections(SpreadsheetApp.ProtectionType.SHEET).forEach(function (p) {
+    if (p.getDescription() === BEVEILIGING) p.remove();
+  });
+  sh.getProtections(SpreadsheetApp.ProtectionType.RANGE).forEach(function (p) {
+    if (p.getDescription() === 'Kopregel Create Cave') p.remove();
+  });
+}
+
+/* Enkel het account dat eigenaar is van de spreadsheet mag de beveiliging wijzigen. */
+function isEigenaar_(ss) {
+  try {
+    const eigenaar = ss.getOwner();
+    const ik = Session.getEffectiveUser().getEmail();
+    return !!eigenaar && !!ik && eigenaar.getEmail().toLowerCase() === ik.toLowerCase();
+  } catch (e) {
+    return false;
+  }
+}
+
+function beveiligingAan() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!isEigenaar_(ss)) { ss.toast('Enkel het Create Cave-account kan de beveiliging wijzigen.', 'Create Cave', 8); return; }
+  kleurInvulcellen_(ss);
+  beveilig_(ss);
+  ss.toast('Beveiliging ingeschakeld: enkel de lichtgele cellen zijn nog bewerkbaar voor andere accounts.', 'Create Cave', 8);
+}
+
+function beveiligingUit() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!isEigenaar_(ss)) { ss.toast('Enkel het Create Cave-account kan de beveiliging wijzigen.', 'Create Cave', 8); return; }
+  ontgrendel_(ss);
+  ss.toast('Beveiliging uitgeschakeld: alle cellen zijn bewerkbaar. Zet ze na je wijziging terug aan via het menu Create Cave.', 'Create Cave', 10);
 }
 
 function testmail() {
