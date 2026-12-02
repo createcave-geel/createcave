@@ -175,9 +175,6 @@ h2 { font-size: 19px; margin: 24px 0 10px; color: var(--tekst); }
   margin: 12px 0;
   box-shadow: 0 1px 2px rgba(0, 41, 61, .06);
 }
-.kaart-laser { border-left-color: var(--tm-petrol); }
-@media (prefers-color-scheme: dark) { .kaart-laser { border-left-color: var(--tm-turkoois); } }
-
 .kaart-kop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
 .label { font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--tekst); }
 .label::before {
@@ -189,8 +186,18 @@ h2 { font-size: 19px; margin: 24px 0 10px; color: var(--tekst); }
   background: var(--tm-oranje);
   vertical-align: 1px;
 }
-.kaart-laser .label::before { background: var(--tm-petrol); }
-@media (prefers-color-scheme: dark) { .kaart-laser .label::before { background: var(--tm-turkoois); } }
+/* Kleur per toestel (volgorde van het tabblad Opleidingen). */
+.kaart-kleur-0 { --toestel: var(--tm-oranje); }
+.kaart-kleur-1 { --toestel: var(--tm-petrol); }
+.kaart-kleur-2 { --toestel: var(--tm-turkoois); }
+.kaart-kleur-3 { --toestel: var(--tm-blauw); }
+.kaart-kleur-4 { --toestel: #f04819; }
+@media (prefers-color-scheme: dark) {
+  .kaart-kleur-1 { --toestel: #3d9bb5; }
+  .kaart-kleur-3 { --toestel: #d8dbdf; }
+}
+.kaart[class*="kaart-kleur-"] { border-left-color: var(--toestel); }
+.kaart[class*="kaart-kleur-"] .label::before { background: var(--toestel); }
 .niveau { color: var(--tekst-zacht); }
 .badge {
   margin-left: auto;

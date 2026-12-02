@@ -192,9 +192,11 @@
     var wrap = el('div');
     var uitleg = uitlegEersteKeer();
     if (uitleg) wrap.appendChild(uitleg);
-    var filters = el('div', { klasse: 'filters', role: 'group', 'aria-label': 'Filter op opleiding' });
-    var opties = [{ naam: 'alle', label: 'Alle' }].concat(d.opleidingen.map(function (o) { return { naam: o.naam, label: o.naam }; }));
-    if (staat.filter !== 'alle' && !d.opleidingen.some(function (o) { return o.naam === staat.filter; })) staat.filter = 'alle';
+    // Filter per toestel: blijft overzichtelijk, ook als de lesgever veel toestellen toevoegt.
+    var filters = el('div', { klasse: 'filters', role: 'group', 'aria-label': 'Filter op toestel' });
+    var groepen = toestellen(d);
+    var opties = [{ naam: 'alle', label: 'Alle' }].concat(groepen.map(function (g) { return { naam: g, label: g }; }));
+    if (staat.filter !== 'alle' && groepen.indexOf(staat.filter) < 0) staat.filter = 'alle';
     opties.forEach(function (o) {
       filters.appendChild(el('button', {
         type: 'button',
@@ -206,10 +208,10 @@
     });
     wrap.appendChild(filters);
 
-    var lijst = d.sessies.filter(function (s) { return staat.filter === 'alle' || s.opleiding === staat.filter; });
+    var lijst = d.sessies.filter(function (s) { return staat.filter === 'alle' || groep(s) === staat.filter; });
     if (!lijst.length) {
       wrap.appendChild(el('div', { klasse: 'leeg' }, [
-        el('p', { tekst: staat.filter === 'alle' ? 'Er zijn momenteel geen sessies gepland.' : 'Er zijn momenteel geen sessies gepland voor deze opleiding.' })
+        el('p', { tekst: staat.filter === 'alle' ? 'Er zijn momenteel geen sessies gepland.' : 'Er zijn momenteel geen sessies gepland voor dit toestel.' })
       ]));
     } else {
       lijst.forEach(function (s) { wrap.appendChild(kaart(s)); });
@@ -220,10 +222,24 @@
     return wrap;
   }
 
+  /* Toestel van een sessie of opleiding; zonder toestel telt de naam van de opleiding. */
+  function groep(x) { return (x.toestel || x.opleiding || x.naam || '').trim(); }
+
+  /* Alle toestellen in de volgorde van het tabblad Opleidingen (daarna eventuele andere). */
+  function toestellen(d) {
+    var uit = [];
+    (d.opleidingen || []).concat(d.sessies || []).forEach(function (x) {
+      var g = groep(x);
+      if (g && uit.indexOf(g) < 0) uit.push(g);
+    });
+    return uit;
+  }
+
   function kaart(s) {
     var d = staat.data;
     var isLesgever = d.gebruiker && d.gebruiker.isLesgever;
-    var soort = s.code.indexOf('LC') === 0 ? 'laser' : '3d';
+    // Elk toestel krijgt een vaste kleur uit de Thomas More-palet (5 kleuren, daarna opnieuw).
+    var soort = 'kleur-' + (Math.max(0, toestellen(d).indexOf(groep(s))) % 5);
     var procent = s.max > 0 ? Math.min(100, Math.round(s.bezet / s.max * 100)) : 0;
     var bezetTekst = s.max > 0
       ? s.bezet + ' van ' + s.max + (s.max === 1 ? ' plaats' : ' plaatsen') + ' bezet'

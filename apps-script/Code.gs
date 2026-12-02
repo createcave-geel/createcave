@@ -1,5 +1,6 @@
 /**
- * Create Cave – inschrijfmodule voor opleidingen 3D-printer en lasercutter
+ * Create Cave – inschrijfmodule voor de opleidingen op de toestellen van Create Cave
+ * (3D-printers, lasercutters en elk ander toestel dat de lesgever toevoegt)
  * Google Apps Script, gekoppeld aan de Google-spreadsheet.
  *
  * Installatie: zie README.md. Kort: plak deze code in Extensies > Apps Script,
@@ -7,7 +8,7 @@
  * Toegang: iedereen).
  */
 
-const VERSIE = '1.1.1';
+const VERSIE = '1.2.0';
 const TZ = 'Europe/Brussels';
 
 const TABS = {
@@ -35,7 +36,7 @@ const KOP = {
 /* Voorbeelden: de lesgever past deze lijst aan in het tabblad Interesses. */
 const STANDAARD_INTERESSES = [
   ['Planning en organisatie van de opleidingen', 'Mee beslissen welke opleidingen er komen en wanneer.'],
-  ['Onderhoud en beheer van de toestellen', 'Mee zorgen dat 3D-printers en lasercutters goed werken.'],
+  ['Onderhoud en beheer van de toestellen', 'Mee zorgen dat de toestellen goed werken.'],
   ['Veiligheid en afspraken in Create Cave', 'Huisregels en veilig gebruik mee uitwerken.'],
   ['Communicatie en sociale media', 'Create Cave bekendmaken bij studenten en collega\'s.'],
   ['Nieuwe toestellen en projecten', 'Ideeën aanbrengen voor nieuwe toestellen en projecten.'],
@@ -181,8 +182,16 @@ function zetValidaties_(ss) {
   };
 
   const opl = ss.getSheetByName(TABS.OPLEIDINGEN);
+  // Open bereik: elke opleiding die de lesgever toevoegt, verschijnt meteen in de keuzelijst.
   const oplNamen = SpreadsheetApp.newDataValidation()
-    .requireValueInRange(opl.getRange('B2:B50'), true).setAllowInvalid(false).build();
+    .requireValueInRange(opl.getRange('B2:B'), true).setAllowInvalid(false).build();
+
+  // Opleidingen: niveau en voorwaarde als hulp-keuzelijst; andere waarden blijven toegestaan.
+  opl.getRange(2, kol('Opleidingen', 'Niveau'), N).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInList(['Beginner', 'Gevorderd'], true).setAllowInvalid(true).build());
+  opl.getRange(2, kol('Opleidingen', 'Voorwaarde'), N).setDataValidation(
+    SpreadsheetApp.newDataValidation().requireValueInRange(opl.getRange('A2:A'), true).setAllowInvalid(true).build());
+  opl.getRange(2, kol('Opleidingen', 'Toestel'), N).clearDataValidations();
 
   const ses = ss.getSheetByName(TABS.SESSIES);
   ses.getRange(2, kol('Sessies', 'Opleiding'), N).setDataValidation(oplNamen);
