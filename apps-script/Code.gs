@@ -7,7 +7,7 @@
  * Toegang: iedereen).
  */
 
-const VERSIE = '1.0.3';
+const VERSIE = '1.1.0';
 const TZ = 'Europe/Brussels';
 
 const TABS = {
@@ -16,7 +16,9 @@ const TABS = {
   INSCHRIJVINGEN: 'Inschrijvingen',
   GEVOLGD: 'Gevolgde opleidingen',
   INSTELLINGEN: 'Instellingen',
-  GEBRUIKERS: 'Gebruikers'
+  GEBRUIKERS: 'Gebruikers',
+  INTERESSES: 'Interesses',
+  BELEIDSTEAM: 'Beleidsteam'
 };
 
 const KOP = {
@@ -25,8 +27,28 @@ const KOP = {
   'Inschrijvingen': ['Inschrijving-ID', 'Sessie-ID', 'Naam', 'E-mail', 'Tijdstip', 'Status', 'Toegevoegd door', 'Aanwezig'],
   'Gevolgde opleidingen': ['Naam', 'E-mail', 'Opleiding', 'Datum opleiding', 'Opmerking', 'Sessie-ID', 'Geregistreerd op'],
   'Instellingen': ['Instelling', 'Waarde', 'Uitleg'],
-  'Gebruikers': ['E-mail', 'Voornaam', 'Familienaam', 'Eerste aanmelding', 'Laatste aanmelding']
+  'Gebruikers': ['E-mail', 'Voornaam', 'Familienaam', 'Eerste aanmelding', 'Laatste aanmelding'],
+  'Interesses': ['Interesse', 'Omschrijving'],
+  'Beleidsteam': ['Naam', 'E-mail', 'Interesses', 'Opmerking', 'Aangemeld op', 'Laatst gewijzigd']
 };
+
+/* Voorbeelden: de lesgever past deze lijst aan in het tabblad Interesses. */
+const STANDAARD_INTERESSES = [
+  ['Planning en organisatie van de opleidingen', 'Mee beslissen welke opleidingen er komen en wanneer.'],
+  ['Onderhoud en beheer van de toestellen', 'Mee zorgen dat 3D-printers en lasercutters goed werken.'],
+  ['Veiligheid en afspraken in Create Cave', 'Huisregels en veilig gebruik mee uitwerken.'],
+  ['Communicatie en sociale media', 'Create Cave bekendmaken bij studenten en collega\'s.'],
+  ['Nieuwe toestellen en projecten', 'Ideeën aanbrengen voor nieuwe toestellen en projecten.'],
+  ['Medestudenten begeleiden', 'Helpen tijdens opleidingen of open momenten.']
+];
+
+/* Instellingen die bij een update ontbreken, worden door setup aangevuld. */
+const EXTRA_INSTELLINGEN = [
+  ['Uitleg beleidsteam', 'Het beleidsteam denkt mee over de werking van Create Cave: welke opleidingen er komen, ' +
+    'hoe de toestellen beheerd worden en hoe we Create Cave bekendmaken. Heb je interesse? ' +
+    'Vink aan waar je graag aan meewerkt en verstuur je aanmelding.',
+    'Wordt getoond bovenaan de tab Beleidsteam in de app.']
+];
 
 const STANDAARD_OPLEIDINGEN = [
   ['3D-B', '3D-printer – beginner', '3D-printer', 'Beginner', '', 'Basisopleiding voor het veilig gebruik van de 3D-printers.'],
@@ -91,7 +113,7 @@ function setup() {
       ['Uitschrijftermijn (uren)', 24, 'Tot hoeveel uur voor de start een deelnemer zich zelf kan uitschrijven.'],
       ['Geldigheid aanmelding (dagen)', 30, 'Hoelang een toestel aangemeld blijft.'],
       ['Geldigheid code (minuten)', 10, 'Hoelang een aanmeldcode geldig is.'],
-      ['Privacytekst', 'We bewaren je naam, je e-mailadres, je inschrijvingen en de opleidingen die je volgde. ' +
+      ['Privacytekst', 'We bewaren je naam, je e-mailadres, je inschrijvingen, de opleidingen die je volgde en, als je je meldt voor het beleidsteam, je interesses. ' +
         'Die gegevens dienen om de opleidingen te organiseren en om aan te tonen wie opgeleid is om de toestellen te gebruiken. ' +
         'Andere deelnemers zien enkel je voornaam en de eerste letter van je familienaam. ' +
         'De gegevens worden bewaard in Google Sheets. Wil je je gegevens inzien of laten verwijderen, contacteer dan de lesgever.',
@@ -101,6 +123,25 @@ function setup() {
     inst.getRange('B2:B').setWrap(true);
     inst.setColumnWidth(1, 220); inst.setColumnWidth(2, 380); inst.setColumnWidth(3, 420);
   }
+
+  const intr = ss.getSheetByName(TABS.INTERESSES);
+  if (intr.getLastRow() < 2) intr.getRange(2, 1, STANDAARD_INTERESSES.length, 2).setValues(STANDAARD_INTERESSES);
+  intr.setColumnWidth(1, 320); intr.setColumnWidth(2, 460);
+
+  const bt = ss.getSheetByName(TABS.BELEIDSTEAM);
+  bt.setColumnWidth(1, 180); bt.setColumnWidth(2, 220); bt.setColumnWidth(3, 420); bt.setColumnWidth(4, 300);
+  bt.getRange('C2:D').setWrap(true);
+  bt.getRange('E2:F').setNumberFormat('dd/mm/yyyy HH:mm');
+
+  // Ontbrekende instellingen toevoegen zonder bestaande waarden te wijzigen.
+  const bestaand = inst.getLastRow() > 1 ? inst.getRange(2, 1, inst.getLastRow() - 1, 1).getValues().map(function (r) { return String(r[0]).trim(); }) : [];
+  EXTRA_INSTELLINGEN.forEach(function (rij) {
+    if (bestaand.indexOf(rij[0]) < 0) {
+      inst.getRange(inst.getLastRow() + 1, 1, 1, 3).setValues([rij]);
+      inst.getRange(inst.getLastRow(), 2).setWrap(true);
+      inst.getRange(inst.getLastRow(), 3).setFontColor('#666666');
+    }
+  });
 
   zetValidaties_(ss);
 
@@ -222,7 +263,9 @@ function doPost(e) {
       vraagCode: apiVraagCode_,
       controleerCode: apiControleerCode_,
       inschrijven: apiInschrijven_,
-      uitschrijven: apiUitschrijven_
+      uitschrijven: apiUitschrijven_,
+      beleidsteam: apiBeleidsteam_,
+      beleidsteamIntrekken: apiBeleidsteamIntrekken_
     };
     const actie = acties[String(verzoek.actie || '')];
     if (!actie) throw fout_('Onbekende actie.');
@@ -311,6 +354,7 @@ function apiSessies_(v) {
     }),
     sessies: lijst,
     tokenOngeldig: !!v.token && !email,
+    beleidsteam: beleidsteamInfo_(inst, email),
     gebruiker: email ? {
       email: email,
       naam: profiel.voornaam + ' ' + profiel.familienaam,
@@ -499,6 +543,109 @@ function vereisAanmelding_(token) {
   const email = token ? controleerToken_(token) : null;
   if (!email) throw fout_('Je aanmelding is verlopen. Meld je opnieuw aan.', 'aanmelden');
   return email;
+}
+
+/* ---------- Beleidsteam ---------- */
+
+function interesses_() {
+  const t = tabel_(TABS.INTERESSES);
+  const lijst = [];
+  for (let i = 0; i < t.waarden.length; i++) {
+    const naam = String(t.get(i, 'Interesse')).trim();
+    if (naam && lijst.every(function (x) { return x.naam !== naam; })) {
+      lijst.push({ naam: naam, omschrijving: String(t.get(i, 'Omschrijving')).trim() });
+    }
+  }
+  return lijst;
+}
+
+function beleidsteamRij_(t, email) {
+  for (let i = 0; i < t.waarden.length; i++) {
+    if (normEmail_(t.get(i, 'E-mail')) === email) return i;
+  }
+  return -1;
+}
+
+function splitsInteresses_(tekst) {
+  return String(tekst || '').split(/\s*;\s*/).map(function (x) { return x.trim(); }).filter(Boolean);
+}
+
+function beleidsteamInfo_(inst, email) {
+  let mijn = null;
+  if (email) {
+    const t = tabel_(TABS.BELEIDSTEAM);
+    const i = beleidsteamRij_(t, email);
+    if (i >= 0) {
+      mijn = {
+        interesses: splitsInteresses_(t.get(i, 'Interesses')),
+        opmerking: String(t.get(i, 'Opmerking')).replace(/^'/, ''),
+        aangemeldOp: t.get(i, 'Aangemeld op') instanceof Date ? t.get(i, 'Aangemeld op').getTime() : null
+      };
+    }
+  }
+  return { uitleg: inst.uitlegBeleidsteam, interesses: interesses_(), mijn: mijn };
+}
+
+function apiBeleidsteam_(v) {
+  const email = vereisAanmelding_(v.token);
+  const inst = instellingen_();
+  const toegelaten = interesses_().map(function (x) { return x.naam; });
+  const gekozen = (Array.isArray(v.interesses) ? v.interesses : [])
+    .map(function (x) { return String(x).trim(); })
+    .filter(function (x, i, a) { return toegelaten.indexOf(x) >= 0 && a.indexOf(x) === i; });
+  if (!gekozen.length) throw fout_('Vink minstens één interesse aan.');
+  const opmerking = schoon_(v.opmerking, 500);
+  let naam, nieuw;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const p = gebruikers_().perEmail[email];
+    if (!p) throw fout_('Meld je opnieuw aan.', 'aanmelden');
+    naam = p.voornaam + ' ' + p.familienaam;
+    const t = tabel_(TABS.BELEIDSTEAM);
+    const i = beleidsteamRij_(t, email);
+    const nu = new Date();
+    nieuw = i < 0;
+    if (nieuw) {
+      schrijfRij_(t, {
+        'Naam': veilig_(naam), 'E-mail': email, 'Interesses': gekozen.join('; '),
+        'Opmerking': veilig_(opmerking), 'Aangemeld op': nu, 'Laatst gewijzigd': nu
+      });
+    } else {
+      const rij = i + 2;
+      t.sh.getRange(rij, t.kol['Interesses'] + 1).setValue(gekozen.join('; '));
+      t.sh.getRange(rij, t.kol['Opmerking'] + 1).setValue(veilig_(opmerking));
+      t.sh.getRange(rij, t.kol['Laatst gewijzigd'] + 1).setValue(nu);
+    }
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  const regels = [
+    'Dag ' + naam.split(' ')[0] + ', ' + (nieuw ? 'bedankt voor je interesse in het beleidsteam van Create Cave.' : 'je aanmelding voor het beleidsteam is bijgewerkt.'),
+    { tabel: gekozen.map(function (x, k) { return [k === 0 ? 'Interesses' : '', x]; }) }
+  ];
+  if (opmerking) regels.push('Je opmerking: ' + opmerking);
+  regels.push('Je kunt je keuze altijd aanpassen of intrekken in de app, op het tabblad Beleidsteam.');
+  stuurMail_(email, nieuw ? 'Aanmelding beleidsteam ontvangen' : 'Aanmelding beleidsteam bijgewerkt',
+    mailHtml_(inst, nieuw ? 'Aanmelding ontvangen' : 'Aanmelding bijgewerkt', regels), null);
+  return { ok: true, nieuw: nieuw, interesses: gekozen };
+}
+
+function apiBeleidsteamIntrekken_(v) {
+  const email = vereisAanmelding_(v.token);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const t = tabel_(TABS.BELEIDSTEAM);
+    const i = beleidsteamRij_(t, email);
+    if (i < 0) throw fout_('Er staat geen aanmelding voor het beleidsteam op jouw naam.');
+    t.sh.deleteRow(i + 2);
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true };
 }
 
 /* ------------------------------------------------------------------ */
@@ -731,7 +878,8 @@ function instellingen_() {
     termijnUren: getal('Uitschrijftermijn (uren)', 24),
     dagen: getal('Geldigheid aanmelding (dagen)', 30),
     codeMinuten: getal('Geldigheid code (minuten)', 10),
-    privacy: tekst('Privacytekst', '')
+    privacy: tekst('Privacytekst', ''),
+    uitlegBeleidsteam: tekst('Uitleg beleidsteam', '')
   };
 }
 
