@@ -239,6 +239,9 @@ h2 { font-size: 19px; margin: 24px 0 10px; color: var(--tekst); }
 .knop { background: var(--tm-oranje); color: var(--tm-blauw); border: 2px solid var(--tm-oranje); }
 .knop:hover:not(:disabled) { background: #ff7a4d; border-color: #ff7a4d; }
 .knop:disabled { background: var(--rand); border-color: var(--rand); color: var(--tekst-zacht); cursor: not-allowed; }
+/* Witte tekst op donker oranje (zelfde kleur als de menubalk). */
+.knop-wit { background: var(--tm-oranje-donker); border-color: var(--tm-oranje-donker); color: #fff; }
+.knop-wit:hover:not(:disabled) { background: #d63c12; border-color: #d63c12; }
 .knop-tweede { background: transparent; color: var(--tekst); border: 2px solid var(--tekst); }
 .knop-tweede:hover:not(:disabled) { background: rgba(0, 41, 61, .06); }
 .knop-tweede:disabled { opacity: .55; cursor: not-allowed; }

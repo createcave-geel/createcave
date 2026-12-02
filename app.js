@@ -352,7 +352,7 @@
       ? 'Je meldt je aan als ' + d.gebruiker.naam + ' (' + d.gebruiker.email + ').'
       : 'Na het versturen bevestig je je e-mailadres met een code van 6 cijfers, net zoals bij het inschrijven voor een opleiding.' }));
     var knoppen = el('div', { klasse: 'acties' }, [
-      el('button', { type: 'button', klasse: 'knop', disabled: staat.bezig, tekst: mijn ? 'Wijzigingen opslaan' : 'Verstuur mijn aanmelding', onclick: verstuurBeleidsteam }),
+      el('button', { type: 'button', klasse: 'knop knop-wit', disabled: staat.bezig, tekst: mijn ? 'Wijzigingen opslaan' : 'Verstuur mijn aanmelding', onclick: verstuurBeleidsteam }),
       mijn ? el('button', { type: 'button', klasse: 'link', disabled: staat.bezig, tekst: 'Aanmelding intrekken', onclick: intrekkenBeleidsteam }) : null
     ]);
     wrap.appendChild(knoppen);
