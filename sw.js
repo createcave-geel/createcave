@@ -1,8 +1,8 @@
 /* Service worker: maakt de app installeerbaar en laadt de schermen ook bij een zwak netwerk.
    De gegevens (sessies, inschrijvingen) komen altijd rechtstreeks van de server. */
-var VERSIE = 'createcave-v4';
+var VERSIE = 'createcave-v5';
 var BESTANDEN = ['./', 'index.html', 'styles.css', 'app.js', 'config.js', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png'];
+  'icons/icon-192.png', 'icons/icon-512.png', 'img/thomasmore_logo_oranje.svg', 'fonts/lato-latin-400-normal.woff2', 'fonts/lato-latin-700-normal.woff2'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSIE).then(function (c) { return c.addAll(BESTANDEN); }).then(function () { return self.skipWaiting(); }));

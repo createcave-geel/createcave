@@ -7,7 +7,7 @@
  * Toegang: iedereen).
  */
 
-const VERSIE = '1.1.0';
+const VERSIE = '1.1.1';
 const TZ = 'Europe/Brussels';
 
 const TABS = {
@@ -1151,22 +1151,29 @@ function esc_(s) {
 
 /** Bouwt een eenvoudige HTML-mail. Een regel is tekst, {code} of {tabel}. */
 function mailHtml_(inst, titel, regels) {
-  let html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#1f2937;max-width:560px">' +
-    '<div style="background:#0f4c5c;color:#fff;padding:16px 20px;border-radius:8px 8px 0 0;font-size:17px;font-weight:bold">' +
-    esc_(inst.appNaam) + '</div><div style="border:1px solid #e5e7eb;border-top:0;padding:20px;border-radius:0 0 8px 8px">' +
-    '<h2 style="margin:0 0 12px;font-size:19px">' + esc_(titel) + '</h2>';
+  // Huisstijl Thomas More: wit met oranje accent (#FA6533), tekst donkerblauw (#00293D).
+  const basis = inst.link ? inst.link.replace(/\/?$/, '/') : '';
+  const logo = basis ? '<img src="' + esc_(basis + 'img/thomasmore_logo_oranje.png') + '" width="100" height="40" alt="Thomas More" style="display:block;border:0">' : '';
+  let html = '<div style="font-family:Lato,Arial,Helvetica,sans-serif;font-size:15px;color:#00293d;max-width:560px">' +
+    '<div style="border-top:6px solid #fa6533;background:#ffffff;padding:16px 20px;border-left:1px solid #e3e5e8;border-right:1px solid #e3e5e8">' +
+    '<table role="presentation" style="border-collapse:collapse"><tr>' +
+    (logo ? '<td style="padding:0 14px 0 0;border-right:1px solid #d8dbdf">' + logo + '</td>' : '') +
+    '<td style="padding:0 0 0 ' + (logo ? '14px' : '0') + ';font-size:16px;font-weight:bold;color:#00293d">' + esc_(inst.appNaam) + '</td>' +
+    '</tr></table></div>' +
+    '<div style="border:1px solid #e3e5e8;border-top:0;padding:20px;border-radius:0 0 8px 8px;background:#ffffff">' +
+    '<h2 style="margin:0 0 12px;font-size:19px;color:#00293d">' + esc_(titel) + '</h2>';
   let tekst = titel + '\n\n';
   regels.forEach(function (r) {
     if (typeof r === 'string') {
       html += '<p style="margin:0 0 12px;line-height:1.5">' + esc_(r) + '</p>';
       tekst += r + '\n\n';
     } else if (r.code) {
-      html += '<p style="margin:8px 0 16px;font-size:30px;letter-spacing:6px;font-weight:bold;color:#0f4c5c">' + esc_(r.code) + '</p>';
+      html += '<p style="margin:8px 0 16px;font-size:30px;letter-spacing:6px;font-weight:bold;color:#00293d;background:#fff1eb;border-left:6px solid #fa6533;padding:10px 16px;display:inline-block">' + esc_(r.code) + '</p>';
       tekst += r.code + '\n\n';
     } else if (r.tabel) {
       html += '<table style="border-collapse:collapse;margin:0 0 16px">';
       r.tabel.forEach(function (rij) {
-        html += '<tr><td style="padding:4px 16px 4px 0;color:#6b7280;vertical-align:top">' + esc_(rij[0]) +
+        html += '<tr><td style="padding:4px 16px 4px 0;color:#434951;vertical-align:top">' + esc_(rij[0]) +
           '</td><td style="padding:4px 0;font-weight:bold">' + esc_(rij[1]) + '</td></tr>';
         tekst += rij[0] + ': ' + rij[1] + '\n';
       });
@@ -1175,12 +1182,12 @@ function mailHtml_(inst, titel, regels) {
     }
   });
   if (inst.link) {
-    html += '<p style="margin:16px 0 0"><a href="' + esc_(inst.link) + '" style="background:#0f4c5c;color:#fff;' +
-      'padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block">Open de app</a></p>';
+    html += '<p style="margin:16px 0 0"><a href="' + esc_(inst.link) + '" style="background:#fa6533;color:#00293d;font-weight:bold;' +
+      'padding:10px 22px;border-radius:999px;text-decoration:none;display:inline-block">Open de app</a></p>';
     tekst += 'Open de app: ' + inst.link + '\n';
   }
   if (inst.contact) {
-    html += '<p style="margin:20px 0 0;font-size:13px;color:#6b7280">Vragen? Mail naar ' + esc_(inst.contact) + '.</p>';
+    html += '<p style="margin:20px 0 0;font-size:13px;color:#434951">Vragen? Mail naar ' + esc_(inst.contact) + '.</p>';
     tekst += '\nVragen? Mail naar ' + inst.contact + '.\n';
   }
   html += '</div></div>';
