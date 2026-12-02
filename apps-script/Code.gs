@@ -8,29 +8,30 @@
  * Toegang: iedereen).
  */
 
-const VERSIE = '1.3.0';
+const VERSIE = '1.3.1';
 const TZ = 'Europe/Brussels';
 
+/* Namen van de tabbladen. Wijzig je een naam in de spreadsheet, pas ze dan ook hier aan. */
 const TABS = {
-  OPLEIDINGEN: 'Opleidingen',
-  SESSIES: 'Sessies',
+  OPLEIDINGEN: 'Type opleidingen',
+  SESSIES: 'Geplande opleidingen',
   INSCHRIJVINGEN: 'Inschrijvingen',
   GEVOLGD: 'Gevolgde opleidingen',
   INSTELLINGEN: 'Instellingen',
   GEBRUIKERS: 'Gebruikers',
   INTERESSES: 'Interesses',
-  BELEIDSTEAM: 'Beleidsteam'
+  BELEIDSTEAM: 'Kandidaten beleidsteam'
 };
 
 const KOP = {
-  'Opleidingen': ['Code', 'Naam', 'Toestel', 'Niveau', 'Voorwaarde', 'Beschrijving'],
-  'Sessies': ['Sessie-ID', 'Opleiding', 'Datum', 'Beginuur', 'Einduur', 'Lokaal', 'Max. deelnemers', 'Lesgever', 'Status', 'Opmerking'],
-  'Inschrijvingen': ['Inschrijving-ID', 'Sessie-ID', 'Naam', 'E-mail', 'Tijdstip', 'Status', 'Toegevoegd door', 'Aanwezig'],
-  'Gevolgde opleidingen': ['Naam', 'E-mail', 'Opleiding', 'Datum opleiding', 'Opmerking', 'Sessie-ID', 'Geregistreerd op'],
-  'Instellingen': ['Instelling', 'Waarde', 'Uitleg'],
-  'Gebruikers': ['E-mail', 'Voornaam', 'Familienaam', 'Eerste aanmelding', 'Laatste aanmelding'],
-  'Interesses': ['Interesse', 'Omschrijving'],
-  'Beleidsteam': ['Naam', 'E-mail', 'Interesses', 'Opmerking', 'Aangemeld op', 'Laatst gewijzigd']
+  [TABS.OPLEIDINGEN]: ['Code', 'Naam', 'Toestel', 'Niveau', 'Voorwaarde', 'Beschrijving'],
+  [TABS.SESSIES]: ['Sessie-ID', 'Opleiding', 'Datum', 'Beginuur', 'Einduur', 'Lokaal', 'Max. deelnemers', 'Lesgever', 'Status', 'Opmerking'],
+  [TABS.INSCHRIJVINGEN]: ['Inschrijving-ID', 'Sessie-ID', 'Naam', 'E-mail', 'Tijdstip', 'Status', 'Toegevoegd door', 'Aanwezig'],
+  [TABS.GEVOLGD]: ['Naam', 'E-mail', 'Opleiding', 'Datum opleiding', 'Opmerking', 'Sessie-ID', 'Geregistreerd op'],
+  [TABS.INSTELLINGEN]: ['Instelling', 'Waarde', 'Uitleg'],
+  [TABS.GEBRUIKERS]: ['E-mail', 'Voornaam', 'Familienaam', 'Eerste aanmelding', 'Laatste aanmelding'],
+  [TABS.INTERESSES]: ['Interesse', 'Omschrijving'],
+  [TABS.BELEIDSTEAM]: ['Naam', 'E-mail', 'Interesses', 'Opmerking', 'Aangemeld op', 'Laatst gewijzigd']
 };
 
 /* Voorbeelden: de lesgever past deze lijst aan in het tabblad Interesses. */
@@ -190,50 +191,50 @@ function zetValidaties_(ss) {
     .requireValueInRange(opl.getRange('B2:B'), true).setAllowInvalid(false).build();
 
   // Opleidingen: niveau en voorwaarde als hulp-keuzelijst; andere waarden blijven toegestaan.
-  opl.getRange(2, kol('Opleidingen', 'Niveau'), N).setDataValidation(
+  opl.getRange(2, kol(TABS.OPLEIDINGEN, 'Niveau'), N).setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInList(['Beginner', 'Gevorderd'], true).setAllowInvalid(true).build());
-  opl.getRange(2, kol('Opleidingen', 'Voorwaarde'), N).setDataValidation(
+  opl.getRange(2, kol(TABS.OPLEIDINGEN, 'Voorwaarde'), N).setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInRange(opl.getRange('A2:A'), true).setAllowInvalid(true).build());
-  opl.getRange(2, kol('Opleidingen', 'Toestel'), N).clearDataValidations();
+  opl.getRange(2, kol(TABS.OPLEIDINGEN, 'Toestel'), N).clearDataValidations();
 
   const ses = ss.getSheetByName(TABS.SESSIES);
-  ses.getRange(2, kol('Sessies', 'Opleiding'), N).setDataValidation(oplNamen);
-  ses.getRange(2, kol('Sessies', 'Datum'), N)
+  ses.getRange(2, kol(TABS.SESSIES, 'Opleiding'), N).setDataValidation(oplNamen);
+  ses.getRange(2, kol(TABS.SESSIES, 'Datum'), N)
     .setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).build())
     .setNumberFormat('dd/mm/yyyy');
-  ses.getRange(2, kol('Sessies', 'Beginuur'), N, 2).setNumberFormat('HH:mm');
-  ses.getRange(2, kol('Sessies', 'Max. deelnemers'), N)
+  ses.getRange(2, kol(TABS.SESSIES, 'Beginuur'), N, 2).setNumberFormat('HH:mm');
+  ses.getRange(2, kol(TABS.SESSIES, 'Max. deelnemers'), N)
     .setDataValidation(SpreadsheetApp.newDataValidation().requireNumberBetween(1, 500).setAllowInvalid(false).build());
-  ses.getRange(2, kol('Sessies', 'Status'), N).setDataValidation(lijst(['Gepland', 'Geannuleerd']));
-  ses.getRange(1, 1, 1, KOP.Sessies.length).setBackground('#f3f3f3');
-  ses.setColumnWidth(kol('Sessies', 'Opleiding'), 200);
-  ses.setColumnWidth(kol('Sessies', 'Opmerking'), 260);
+  ses.getRange(2, kol(TABS.SESSIES, 'Status'), N).setDataValidation(lijst(['Gepland', 'Geannuleerd']));
+  ses.getRange(1, 1, 1, KOP[TABS.SESSIES].length).setBackground('#f3f3f3');
+  ses.setColumnWidth(kol(TABS.SESSIES, 'Opleiding'), 200);
+  ses.setColumnWidth(kol(TABS.SESSIES, 'Opmerking'), 260);
 
   const ins = ss.getSheetByName(TABS.INSCHRIJVINGEN);
-  ins.getRange(2, kol('Inschrijvingen', 'Sessie-ID'), N).setDataValidation(
+  ins.getRange(2, kol(TABS.INSCHRIJVINGEN, 'Sessie-ID'), N).setDataValidation(
     SpreadsheetApp.newDataValidation().requireValueInRange(ses.getRange('A2:A' + (N + 1)), true).setAllowInvalid(false).build());
-  ins.getRange(2, kol('Inschrijvingen', 'Tijdstip'), N).setNumberFormat('dd/mm/yyyy HH:mm');
-  ins.getRange(2, kol('Inschrijvingen', 'Status'), N).setDataValidation(lijst(['Ingeschreven', 'Uitgeschreven']));
-  ins.getRange(2, kol('Inschrijvingen', 'Toegevoegd door'), N).setDataValidation(lijst(['deelnemer', 'lesgever']));
-  ins.getRange(2, kol('Inschrijvingen', 'Aanwezig'), N)
+  ins.getRange(2, kol(TABS.INSCHRIJVINGEN, 'Tijdstip'), N).setNumberFormat('dd/mm/yyyy HH:mm');
+  ins.getRange(2, kol(TABS.INSCHRIJVINGEN, 'Status'), N).setDataValidation(lijst(['Ingeschreven', 'Uitgeschreven']));
+  ins.getRange(2, kol(TABS.INSCHRIJVINGEN, 'Toegevoegd door'), N).setDataValidation(lijst(['deelnemer', 'lesgever']));
+  ins.getRange(2, kol(TABS.INSCHRIJVINGEN, 'Aanwezig'), N)
     .setDataValidation(SpreadsheetApp.newDataValidation().requireCheckbox().build());
-  ins.setColumnWidth(kol('Inschrijvingen', 'Naam'), 180);
-  ins.setColumnWidth(kol('Inschrijvingen', 'E-mail'), 220);
-  const statusLetter = String.fromCharCode(64 + kol('Inschrijvingen', 'Status'));
+  ins.setColumnWidth(kol(TABS.INSCHRIJVINGEN, 'Naam'), 180);
+  ins.setColumnWidth(kol(TABS.INSCHRIJVINGEN, 'E-mail'), 220);
+  const statusLetter = String.fromCharCode(64 + kol(TABS.INSCHRIJVINGEN, 'Status'));
   const regel = SpreadsheetApp.newConditionalFormatRule()
     .whenFormulaSatisfied('=$' + statusLetter + '2="Uitgeschreven"')
     .setFontColor('#9e9e9e')
-    .setRanges([ins.getRange(2, 1, N, KOP.Inschrijvingen.length)])
+    .setRanges([ins.getRange(2, 1, N, KOP[TABS.INSCHRIJVINGEN].length)])
     .build();
   ins.setConditionalFormatRules([regel]);
 
   const gev = ss.getSheetByName(TABS.GEVOLGD);
-  gev.getRange(2, kol('Gevolgde opleidingen', 'Opleiding'), N).setDataValidation(oplNamen);
-  gev.getRange(2, kol('Gevolgde opleidingen', 'Datum opleiding'), N).setNumberFormat('dd/mm/yyyy');
-  gev.getRange(2, kol('Gevolgde opleidingen', 'Geregistreerd op'), N).setNumberFormat('dd/mm/yyyy HH:mm');
-  gev.setColumnWidth(kol('Gevolgde opleidingen', 'Naam'), 180);
-  gev.setColumnWidth(kol('Gevolgde opleidingen', 'E-mail'), 220);
-  gev.setColumnWidth(kol('Gevolgde opleidingen', 'Opleiding'), 200);
+  gev.getRange(2, kol(TABS.GEVOLGD, 'Opleiding'), N).setDataValidation(oplNamen);
+  gev.getRange(2, kol(TABS.GEVOLGD, 'Datum opleiding'), N).setNumberFormat('dd/mm/yyyy');
+  gev.getRange(2, kol(TABS.GEVOLGD, 'Geregistreerd op'), N).setNumberFormat('dd/mm/yyyy HH:mm');
+  gev.setColumnWidth(kol(TABS.GEVOLGD, 'Naam'), 180);
+  gev.setColumnWidth(kol(TABS.GEVOLGD, 'E-mail'), 220);
+  gev.setColumnWidth(kol(TABS.GEVOLGD, 'Opleiding'), 200);
 
   const geb = ss.getSheetByName(TABS.GEBRUIKERS);
   geb.getRange(2, 4, N, 2).setNumberFormat('dd/mm/yyyy HH:mm');
@@ -254,14 +255,14 @@ const BEVEILIGING = 'Beveiliging Create Cave';
 
 /* Kolommen die de lesgever invult. Andere kolommen vult het script of de app. */
 const INVULKOLOMMEN = {
-  'Opleidingen': ['Code', 'Naam', 'Toestel', 'Niveau', 'Voorwaarde', 'Beschrijving'],
-  'Sessies': ['Opleiding', 'Datum', 'Beginuur', 'Einduur', 'Lokaal', 'Max. deelnemers', 'Lesgever', 'Status', 'Opmerking'],
-  'Inschrijvingen': ['Sessie-ID', 'Naam', 'E-mail', 'Status', 'Aanwezig'],
-  'Gevolgde opleidingen': ['Naam', 'E-mail', 'Opleiding', 'Datum opleiding', 'Opmerking'],
-  'Instellingen': ['Waarde'],
-  'Interesses': ['Interesse', 'Omschrijving'],
-  'Beleidsteam': [],
-  'Gebruikers': []
+  [TABS.OPLEIDINGEN]: ['Code', 'Naam', 'Toestel', 'Niveau', 'Voorwaarde', 'Beschrijving'],
+  [TABS.SESSIES]: ['Opleiding', 'Datum', 'Beginuur', 'Einduur', 'Lokaal', 'Max. deelnemers', 'Lesgever', 'Status', 'Opmerking'],
+  [TABS.INSCHRIJVINGEN]: ['Sessie-ID', 'Naam', 'E-mail', 'Status', 'Aanwezig'],
+  [TABS.GEVOLGD]: ['Naam', 'E-mail', 'Opleiding', 'Datum opleiding', 'Opmerking'],
+  [TABS.INSTELLINGEN]: ['Waarde'],
+  [TABS.INTERESSES]: ['Interesse', 'Omschrijving'],
+  [TABS.BELEIDSTEAM]: [],
+  [TABS.GEBRUIKERS]: []
 };
 
 /* Bereiken (rij 2 tot onderaan) van de invulkolommen, aaneengesloten kolommen samengevoegd. */
