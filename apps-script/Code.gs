@@ -8,7 +8,7 @@
  * Toegang: iedereen).
  */
 
-const VERSIE = '1.3.1';
+const VERSIE = '1.3.2';
 const TZ = 'Europe/Brussels';
 
 /* Namen van de tabbladen. Wijzig je een naam in de spreadsheet, pas ze dan ook hier aan. */
@@ -253,13 +253,15 @@ function zetValidaties_(ss) {
 const GEEL = '#fff2cc';
 const BEVEILIGING = 'Beveiliging Create Cave';
 
-/* Kolommen die de lesgever invult. Andere kolommen vult het script of de app. */
+/* Kolommen die de opleidingsverantwoordelijken en lesgevers invullen (allen dezelfde rechten).
+   Andere kolommen vult het script of de app. Instellingen staat leeg: enkel de beheerder
+   (het Create Cave-account) kan de instellingen wijzigen. */
 const INVULKOLOMMEN = {
   [TABS.OPLEIDINGEN]: ['Code', 'Naam', 'Toestel', 'Niveau', 'Voorwaarde', 'Beschrijving'],
   [TABS.SESSIES]: ['Opleiding', 'Datum', 'Beginuur', 'Einduur', 'Lokaal', 'Max. deelnemers', 'Lesgever', 'Status', 'Opmerking'],
   [TABS.INSCHRIJVINGEN]: ['Sessie-ID', 'Naam', 'E-mail', 'Status', 'Aanwezig'],
   [TABS.GEVOLGD]: ['Naam', 'E-mail', 'Opleiding', 'Datum opleiding', 'Opmerking'],
-  [TABS.INSTELLINGEN]: ['Waarde'],
+  [TABS.INSTELLINGEN]: [],
   [TABS.INTERESSES]: ['Interesse', 'Omschrijving'],
   [TABS.BELEIDSTEAM]: [],
   [TABS.GEBRUIKERS]: []
